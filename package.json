@@ -106,7 +106,8 @@
     },
     "next-cloudinary": {
       "next": "$next"
-    }
+    },
+    "effect": "3.22.1"
   },
   "devDependencies": {
     "@types/node": "^20",
