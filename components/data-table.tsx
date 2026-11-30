@@ -67,8 +67,11 @@ function DraggableRow<TData>({ row }: DraggableRowProps<TData>) {
       id: (row.original as any).id,
     })
 
+  // Translate (not full Transform) for table rows: Transform includes a
+  // scale component that distorts <tr> layout while dragging and made
+  // drops land on the wrong row. Translate only moves the row.
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
     zIndex: isDragging ? 1 : 0,
     opacity: isDragging ? 0.8 : 1,

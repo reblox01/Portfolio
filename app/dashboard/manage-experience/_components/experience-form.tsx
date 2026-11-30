@@ -93,17 +93,33 @@ export function ExperienceForm({ initialData, mode }: Props) {
         isPublished: !!values.isPublished,
       }
 
+      // Same guard as the certification form: a save that never settles
+      // must not trap the form in "submitting", and a failed save must
+      // never toast success. The action returns { ok, data } or
+      // { ok: false, error } instead of null on failure.
+      const withTimeout = <T,>(promise: Promise<T>): Promise<T> =>
+        Promise.race([
+          promise,
+          new Promise<T>((_resolve, reject) =>
+            setTimeout(() => reject(new Error("Save timed out (30s). The database may be waking up, please try again.")), 30_000)
+          ),
+        ])
+
+      let result
       if (mode === "create") {
-        await createExperienceAction(payload)
-        toast.success("Experience created")
+        result = await withTimeout(createExperienceAction(payload))
       } else {
         if (!initialData?.id) throw new Error("Missing experience id")
-        await updateExperienceAction(initialData.id, payload)
-        toast.success("Experience updated")
+        result = await withTimeout(updateExperienceAction(initialData.id, payload))
       }
+      if (!result || !result.ok) {
+        toast.error(result && !result.ok ? result.error : "Failed to save experience")
+        return
+      }
+      toast.success(mode === "create" ? "Experience created" : "Experience updated")
       router.push("/dashboard/manage-experience")
     } catch (e) {
-      toast.error("Failed to save experience")
+      toast.error(e instanceof Error ? e.message : "Failed to save experience")
     }
   }
 

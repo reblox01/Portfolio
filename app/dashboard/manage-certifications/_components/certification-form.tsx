@@ -25,7 +25,9 @@ type Props = {
 
 const formSchema = z.object({
   title: z.string().min(1),
-  organizationName: z.string().min(1),
+  // Keep in sync with the server schema (min 3), otherwise the client
+  // accepts a value the server then rejects with no field error shown.
+  organizationName: z.string().min(3, "Organization name is required."),
   completionDate: z.string().min(1),
   credentialID: z.string().min(1),
   certificateUrl: z.string().url(),
@@ -76,17 +78,39 @@ export function CertificationForm({ initialData, mode }: Props) {
       isPublished: values.isPublished,
     }
 
+    // A save that never settles used to leave the form stuck in
+    // "submitting" forever with no error. Race the action against a
+    // timeout so the form always re-enables and tells the user what
+    // happened. The server action itself cannot be cancelled, but the
+    // user is no longer trapped by it.
+    const withTimeout = <T,>(promise: Promise<T>): Promise<T> =>
+      Promise.race([
+        promise,
+        new Promise<T>((_resolve, reject) =>
+          setTimeout(() => reject(new Error("Save timed out (30s). The database may be waking up, please try again.")), 30_000)
+        ),
+      ])
+
     try {
+      let result
       if (mode === "create") {
-        await createCertificationAction(payload)
-        toast.success("Certification created")
+        result = await withTimeout(createCertificationAction(payload))
       } else if (initialData?.id) {
-        await updateCertificationAction(initialData.id, payload)
-        toast.success("Certification updated")
+        result = await withTimeout(updateCertificationAction(initialData.id, payload))
+      } else {
+        throw new Error("Missing certification id")
       }
+      // The action used to return null on every failure and the form
+      // toasted success anyway, so a failed save looked saved while the
+      // list never changed. Now a failure is shown and we stay put.
+      if (!result || !result.ok) {
+        toast.error(result && !result.ok ? result.error : "Failed to save certification")
+        return
+      }
+      toast.success(mode === "create" ? "Certification created" : "Certification updated")
       router.push("/dashboard/manage-certifications")
     } catch (e) {
-      toast.error("Failed to save certification")
+      toast.error(e instanceof Error ? e.message : "Failed to save certification")
     }
   }
 

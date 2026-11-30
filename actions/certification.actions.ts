@@ -27,7 +27,35 @@ async function authenticateAndRedirect(): Promise<string> {
 }
 
 
-export async function createCertificationAction(values: CreateAndEditCertificateType): Promise<CertificateType | null> {
+export type SaveResult<T> =
+    | { ok: true; data: T }
+    | { ok: false; error: string };
+
+function toErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+        // Zod validation errors carry the field messages; surface the first one.
+        const issues = (error as any).issues as { message?: string }[] | undefined;
+        if (issues?.length) return issues.map((i) => i.message || "Invalid value").join(" ");
+        return error.message || "Could not save. Please try again.";
+    }
+    return "Could not save. Please try again.";
+}
+
+// New rows get a real displayOrder (max + 1) instead of NULL, so they do
+// not sink to the bottom of a custom-ordered list. Computed inside the
+// same transaction as the insert, so two concurrent creates cannot clash.
+async function createWithDisplayOrder(
+    data: Omit<Prisma.CertificationCreateInput, "displayOrder">
+): Promise<CertificateType> {
+    return prisma.$transaction(async (tx) => {
+        const agg = await tx.certification.aggregate({ _max: { displayOrder: true } });
+        return tx.certification.create({
+            data: { ...data, displayOrder: (agg._max.displayOrder ?? -1) + 1 },
+        });
+    });
+}
+
+export async function createCertificationAction(values: CreateAndEditCertificateType): Promise<SaveResult<CertificateType>> {
     await authenticateAndRedirect();
 
     try {
@@ -35,17 +63,13 @@ export async function createCertificationAction(values: CreateAndEditCertificate
         const validated = createAndEditCertificateSchema.parse(values);
         const sanitized = await sanitizeObject(validated);
 
-        const certificate: CertificateType = await prisma.certification.create({
-            data: {
-                ...sanitized
-            }
-        });
+        const certificate = await createWithDisplayOrder({ ...sanitized });
 
         revalidatePath('/dashboard/manage-certifications');
-        return certificate;
+        return { ok: true, data: certificate };
     } catch (error) {
-        console.log(error);
-        return null;
+        console.error("Error creating certification:", error);
+        return { ok: false, error: toErrorMessage(error) };
     }
 }
 
@@ -71,7 +95,7 @@ export async function getAllCertificationsAction(publishedOnly: boolean = false)
             orderBy = { completionDate: 'asc' };
         } else if (sortType === 'custom') {
             orderBy = [
-                { displayOrder: 'asc' },
+                { displayOrder: { sort: 'asc', nulls: 'last' } },
                 { completionDate: 'desc' }
             ];
         }
@@ -91,14 +115,35 @@ export async function reorderCertificationsAction(items: { id: string; displayOr
     await authenticateAndRedirect();
 
     try {
-        await prisma.$transaction(
-            items.map((item) =>
-                prisma.certification.update({
+        // One transaction for the whole drop: every displayOrder update plus
+        // flipping the sort setting to custom. Previously the page made a
+        // second server-action call (updateSortSettingsAction) after this
+        // one, which revalidated 11 paths and made each drop slow.
+        await prisma.$transaction(async (tx) => {
+            for (const item of items) {
+                await tx.certification.update({
                     where: { id: item.id },
                     data: { displayOrder: item.displayOrder }
-                })
-            )
-        );
+                });
+            }
+            const existing = await tx.sortSettings.findFirst();
+            if (existing) {
+                await tx.sortSettings.update({
+                    where: { id: existing.id },
+                    data: { certificationSortType: 'custom' },
+                });
+            } else {
+                await tx.sortSettings.create({
+                    data: {
+                        projectSortType: "newest",
+                        certificationSortType: "custom",
+                        experienceSortType: "newest",
+                        educationSortType: "newest",
+                        techstackSortType: "newest",
+                    },
+                });
+            }
+        });
 
         revalidatePath('/dashboard/manage-certifications');
         revalidatePath('/certification');
@@ -154,7 +199,7 @@ export async function getSingleCertificationAction(id: string): Promise<Certific
 export async function updateCertificationAction(
     id: string,
     values: CreateAndEditCertificateType
-): Promise<CertificateType | null> {
+): Promise<SaveResult<CertificateType>> {
     await authenticateAndRedirect();
 
     try {
@@ -173,10 +218,10 @@ export async function updateCertificationAction(
         });
         revalidatePath('/dashboard/manage-certifications');
         revalidatePath('/certification');
-        return certificate;
+        return { ok: true, data: certificate };
     } catch (error) {
         console.error("Error updating certification:", error instanceof Error ? error.message : "Unknown error");
-        return null;
+        return { ok: false, error: toErrorMessage(error) };
     }
 }
 

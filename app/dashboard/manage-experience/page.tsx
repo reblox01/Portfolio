@@ -1,27 +1,28 @@
 "use client";
 import { getAllExperienceAction, reorderExperienceAction, bulkDeleteExperienceAction, bulkTogglePublishExperienceAction } from "@/actions/experience.actions";
-import { updateSortSettingsAction } from "@/actions/sortSettings.actions";
 import { DataTable } from "@/components/data-table";
 import { columns } from "./columns";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import * as React from "react";
 import { BulkActionsToolbar } from "../_components/bulk-actions-toolbar";
-import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { ExperienceType } from "@/lib/types/experience-types";
 
 import { SortControl } from "@/components/dashboard/sort-control";
 
 export default function ManageExperiencePage() {
-  const router = useRouter();
   const [experience, setExperience] = React.useState<ExperienceType[]>([]);
   const [sortType, setSortType] = React.useState<string>("newest");
   const [isLoading, setIsLoading] = React.useState(true);
+  // Last server-confirmed order, for rolling back an optimistic drag.
+  const confirmedOrderRef = React.useRef<ExperienceType[]>([]);
 
   const refreshData = React.useCallback(async (showLoading = false) => {
     if (showLoading) setIsLoading(true);
     const res = await getAllExperienceAction();
     setExperience(res.experience || []);
+    confirmedOrderRef.current = res.experience || [];
     setSortType(res.sortType || "newest");
     setIsLoading(false);
   }, []);
@@ -33,7 +34,8 @@ export default function ManageExperiencePage() {
   const handleBulkDelete = async (ids: string[]) => {
     const success = await bulkDeleteExperienceAction(ids);
     if (success) {
-      router.refresh();
+      // One list reload is enough; router.refresh() on top of it was a
+      // second, redundant round trip after every bulk action.
       refreshData();
     }
   };
@@ -41,23 +43,39 @@ export default function ManageExperiencePage() {
   const handleBulkPublish = async (ids: string[], publish: boolean) => {
     const success = await bulkTogglePublishExperienceAction(ids, publish);
     if (success) {
-      router.refresh();
       refreshData();
     }
   };
 
   const handleReorder = async (newOrder: ExperienceType[]) => {
+    // Optimistic UI, but keep the last confirmed order so a failed save
+    // can roll back instead of leaving a fake order on screen.
+    const previousOrder = confirmedOrderRef.current;
+    const previousSortType = sortType;
     setExperience(newOrder);
     setSortType('custom');
     const items = newOrder.map((item, index) => ({
       id: item.id,
       displayOrder: index
     }));
-    await reorderExperienceAction(items);
-
-    if (sortType !== 'custom') {
-      await updateSortSettingsAction({ experienceSortType: 'custom' });
+    // ONE request per drop. The reorder action itself now flips the sort
+    // setting to custom inside the same transaction, so there is no
+    // second server-action call (which used to revalidate 11 paths).
+    let ok = false;
+    try {
+      ok = await reorderExperienceAction(items);
+    } catch {
+      ok = false;
     }
+    if (!ok) {
+      setExperience(previousOrder);
+      setSortType(previousSortType);
+      toast.error("Could not save the new order, please try again");
+      return;
+    }
+    confirmedOrderRef.current = newOrder;
+    // Single reload to confirm the saved order from the server.
+    refreshData();
   };
 
   if (isLoading) {

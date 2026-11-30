@@ -34,6 +34,9 @@ export function NotificationBell() {
     const lastNotifIdRef = useRef<string | null>(null)
 
     const fetchNotifications = async () => {
+        // Do not spend DB round trips while the tab is hidden; the bell
+        // refreshes when the dropdown opens and on the next visible poll.
+        if (typeof document !== "undefined" && document.hidden) return;
         const [notifsData, countData] = await Promise.all([
             getNotificationsAction(),
             getUnreadCountAction()
@@ -66,8 +69,10 @@ export function NotificationBell() {
         setMounted(true)
         fetchNotifications()
 
-        // Poll for new notifications every 30 seconds
-        const interval = setInterval(fetchNotifications, 30000)
+        // Poll every 2 minutes, not every 30 seconds: the old cadence
+        // fired 2 server actions per poll, competing with saves for DB
+        // connections. Opening the bell still refreshes immediately.
+        const interval = setInterval(fetchNotifications, 120000)
         return () => clearInterval(interval)
     }, [])
 

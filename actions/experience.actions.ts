@@ -27,7 +27,20 @@ async function authenticateAndRedirect(): Promise<string> {
 }
 
 
-export async function createExperienceAction(values: CreateAndEditExperienceType): Promise<ExperienceType | null> {
+export type SaveResult<T> =
+    | { ok: true; data: T }
+    | { ok: false; error: string };
+
+function toErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+        const issues = (error as any).issues as { message?: string }[] | undefined;
+        if (issues?.length) return issues.map((i) => i.message || "Invalid value").join(" ");
+        return error.message || "Could not save. Please try again.";
+    }
+    return "Could not save. Please try again.";
+}
+
+export async function createExperienceAction(values: CreateAndEditExperienceType): Promise<SaveResult<ExperienceType>> {
     await authenticateAndRedirect();
 
     try {
@@ -35,18 +48,24 @@ export async function createExperienceAction(values: CreateAndEditExperienceType
         const validated = createAndEditExperienceSchema.parse(values);
         const sanitized = await sanitizeObject(validated);
 
-        const raw = await prisma.experience.create({
-            data: {
-                ...sanitized
-            }
+        // New rows get a real displayOrder (max + 1) instead of NULL, so
+        // they do not sink to the bottom of a custom-ordered list.
+        const raw = await prisma.$transaction(async (tx) => {
+            const agg = await tx.experience.aggregate({ _max: { displayOrder: true } });
+            return tx.experience.create({
+                data: {
+                    ...sanitized,
+                    displayOrder: (agg._max.displayOrder ?? -1) + 1,
+                }
+            });
         });
 
         const exp: ExperienceType = normalizeExperienceRow(raw);
         revalidatePath('/dashboard/manage-experience');
-        return exp;
+        return { ok: true, data: exp };
     } catch (error) {
-        console.log(error);
-        return null;
+        console.error("Error creating experience:", error);
+        return { ok: false, error: toErrorMessage(error) };
     }
 }
 
@@ -72,7 +91,7 @@ export async function getAllExperienceAction(publishedOnly: boolean = false): Pr
             orderBy = { startDate: 'asc' };
         } else if (sortType === 'custom') {
             orderBy = [
-                { displayOrder: 'asc' },
+                { displayOrder: { sort: 'asc', nulls: 'last' } },
                 { startDate: 'desc' }
             ];
         }
@@ -93,14 +112,35 @@ export async function reorderExperienceAction(items: { id: string; displayOrder:
     await authenticateAndRedirect();
 
     try {
-        await prisma.$transaction(
-            items.map((item) =>
-                prisma.experience.update({
+        // One transaction for the whole drop: every displayOrder update plus
+        // flipping the sort setting to custom. Previously the page made a
+        // second server-action call (updateSortSettingsAction) after this
+        // one, which revalidated 11 paths and made each drop slow.
+        await prisma.$transaction(async (tx) => {
+            for (const item of items) {
+                await tx.experience.update({
                     where: { id: item.id },
                     data: { displayOrder: item.displayOrder }
-                })
-            )
-        );
+                });
+            }
+            const existing = await tx.sortSettings.findFirst();
+            if (existing) {
+                await tx.sortSettings.update({
+                    where: { id: existing.id },
+                    data: { experienceSortType: 'custom' },
+                });
+            } else {
+                await tx.sortSettings.create({
+                    data: {
+                        projectSortType: "newest",
+                        certificationSortType: "newest",
+                        experienceSortType: "custom",
+                        educationSortType: "newest",
+                        techstackSortType: "newest",
+                    },
+                });
+            }
+        });
 
         revalidatePath('/dashboard/manage-experience');
         revalidatePath('/experience');
@@ -156,7 +196,7 @@ export async function getSingleExperienceAction(id: string): Promise<ExperienceT
 export async function updateExperienceAction(
     id: string,
     values: CreateAndEditExperienceType
-): Promise<ExperienceType | null> {
+): Promise<SaveResult<ExperienceType>> {
     await authenticateAndRedirect();
 
     try {
@@ -176,10 +216,10 @@ export async function updateExperienceAction(
         });
         revalidatePath('/dashboard/manage-experience');
         revalidatePath('/experience');
-        return normalizeExperienceRow(raw);
+        return { ok: true, data: normalizeExperienceRow(raw) };
     } catch (error) {
         console.error("Error updating experience:", error instanceof Error ? error.message : "Unknown error");
-        return null;
+        return { ok: false, error: toErrorMessage(error) };
     }
 }
 
