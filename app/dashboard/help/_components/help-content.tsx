@@ -418,7 +418,7 @@ export function HelpContent() {
               </Link>
             </Button>
             <Button variant="outline" size="sm" asChild className="w-full sm:w-auto">
-              <Link href="https://sohailkoutari.com/contact" target="_blank" rel="noopener noreferrer">
+              <Link href="https://github.com/reblox01/Portfolio/issues" target="_blank" rel="noopener noreferrer">
                 <MailIcon className="h-4 w-4 mr-2" />
                 Contact Developer
               </Link>

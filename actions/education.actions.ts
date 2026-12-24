@@ -47,6 +47,7 @@ export async function createEducationAction(values: CreateAndEditEducationType):
             }
         });
 
+        revalidatePath('/education');
         revalidatePath('/dashboard/manage-education');
         return normalizeEducationRow(raw);
     } catch (error) {

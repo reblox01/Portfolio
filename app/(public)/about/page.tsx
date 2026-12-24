@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { getAdminDetail } from "@/actions/admin.actions";
 import SpotlightHero from "@/components/spot-light";
 import {
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return constructMetadata({
     path: "/about",
     defaultTitle: "About",
-    defaultDescription: "Learn about me, a Full Stack Developer with expertise in React, Next.js, Node.js, and modern web technologies. Based in Morocco, working with Matissar on innovative web solutions.",
+    defaultDescription: "Learn about me, a Full Stack Developer with expertise in React, Next.js, Node.js, and modern web technologies. ",
   });
 }
 const AboutPage = async () => {

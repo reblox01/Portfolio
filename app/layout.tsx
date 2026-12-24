@@ -101,7 +101,7 @@ const organizationJsonLd = JSON.stringify({
   "areaServed": "Global",
   "address": {
     "@type": "PostalAddress",
-    "addressCountry": "MA" // Morocco
+    "addressCountry": ""
   }
 })
 

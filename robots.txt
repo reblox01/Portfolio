@@ -1,4 +1,4 @@
-# robots.txt for Sohail Koutari Portfolio
+# robots.txt
 # Optimized for search engines, AI crawlers, and social platforms
 
 # =====================================================
@@ -168,7 +168,7 @@ Allow: /
 # =====================================================
 # SITEMAP
 # =====================================================
-Sitemap: https://sohailkoutari.com/sitemap.xml
+Sitemap: https://yourdomain.com/sitemap.xml
 
 # =====================================================
 # CRAWL DELAY (optional - remove if causing issues)
