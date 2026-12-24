@@ -42,6 +42,7 @@ export async function createExperienceAction(values: CreateAndEditExperienceType
         });
 
         const exp: ExperienceType = normalizeExperienceRow(raw);
+        revalidatePath('/experience');
         revalidatePath('/dashboard/manage-experience');
         return exp;
     } catch (error) {

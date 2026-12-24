@@ -49,6 +49,8 @@ export async function createAdminAction(values: CreateAndEditAdminType): Promise
             }
         });
         revalidatePath('/dashboard/manage-admin');
+        revalidatePath('/about');
+        revalidatePath('/');
         return admin;
 
     } catch (error) {
@@ -77,6 +79,8 @@ export async function deleteAdmin(id: string): Promise<AdminType | null> {
             },
         });
         revalidatePath('/dashboard/manage-admin');
+        revalidatePath('/about');
+        revalidatePath('/');
         return admin;
     } catch (error) {
         console.error("Error deleting admin:", error);
@@ -115,6 +119,8 @@ export async function updateAdminAction(values: Partial<AdminType>): Promise<Adm
 
         console.log("Admin updated successfully!");
         revalidatePath('/dashboard/manage-admin');
+        revalidatePath('/about');
+        revalidatePath('/');
         return admin;
     } catch (error: any) {
         console.error("Update Admin Error:", error);

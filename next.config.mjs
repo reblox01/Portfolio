@@ -53,12 +53,12 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.com https://*.clerk.accounts.dev https://*.cloudflare.com https://vercel.live https://upload-widget.cloudinary.com",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.com https://*.clerk.accounts.dev https://clerk.sohailkoutari.com https://accounts.sohailkoutari.com https://*.cloudflare.com https://vercel.live https://upload-widget.cloudinary.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: https://res.cloudinary.com https://*.clerk.com https://*.clerk.accounts.dev https://d1oco4z2z1fhwp.cloudfront.net",
+              "img-src 'self' data: blob: https://res.cloudinary.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk.sohailkoutari.com https://accounts.sohailkoutari.com https://d1oco4z2z1fhwp.cloudfront.net",
               "font-src 'self' https://fonts.gstatic.com",
-              "connect-src 'self' https://*.clerk.com https://*.clerk.accounts.dev https://vercel.live wss://*.clerk.com wss://*.clerk.accounts.dev",
-              "frame-src https://*.clerk.com https://*.clerk.accounts.dev https://upload-widget.cloudinary.com",
+              "connect-src 'self' https://*.clerk.com https://*.clerk.accounts.dev https://clerk.sohailkoutari.com https://accounts.sohailkoutari.com https://vercel.live wss://*.clerk.com wss://*.clerk.accounts.dev wss://clerk.sohailkoutari.com",
+              "frame-src https://*.clerk.com https://*.clerk.accounts.dev https://clerk.sohailkoutari.com https://accounts.sohailkoutari.com https://upload-widget.cloudinary.com",
               "worker-src 'self' blob:",
               "frame-ancestors 'none'",
               "base-uri 'self'",
@@ -71,10 +71,11 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "github.com" },
+      { protocol: "https", hostname: "avatars.githubusercontent.com" },
+      { protocol: "https", hostname: "skillicons.dev" },
+      { protocol: "https", hostname: "img.clerk.com" },
     ],
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],

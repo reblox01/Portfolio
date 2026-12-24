@@ -69,6 +69,7 @@ export async function createContactAction(values: CreateAndEditContactType): Pro
         };
 
         revalidatePath('/dashboard/manage-contact');
+        revalidatePath('/contact');
         return contact;
     } catch (error) {
         console.log(error);
@@ -117,6 +118,7 @@ export async function deleteContactAction(id: string): Promise<ContactType | nul
         return null;
     }
     revalidatePath('/dashboard/manage-contact');
+        revalidatePath('/contact');
     return contact;
 }
 
@@ -211,6 +213,7 @@ export async function updateContactAction(
             mailboxSettings: (contactRaw as any).mailboxSettings ?? undefined,
         };
         revalidatePath('/dashboard/manage-contact');
+        revalidatePath('/contact');
         return updatedContact;
     } catch (error) {
         console.log(error);

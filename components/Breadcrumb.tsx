@@ -63,7 +63,7 @@ export function getBreadcrumbSchema(items: { name: string; url: string }[]) {
         "@type": "ListItem",
         "position": 1,
         "name": "Home",
-        "item": items[0]?.url.split('/').slice(0, 3).join('/') || "https://sohailkoutari.com"
+        "item": items[0]?.url.split('/').slice(0, 3).join('/') || "https://yourdomain.com"
       },
       ...items.map((item, index) => ({
         "@type": "ListItem",

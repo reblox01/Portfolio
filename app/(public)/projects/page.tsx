@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import SpotlightHero from "@/components/spot-light";
 import ProjectCardsContainer from "./_components/ProjectCardsContainer";
 import {

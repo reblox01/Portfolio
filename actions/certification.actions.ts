@@ -41,6 +41,7 @@ export async function createCertificationAction(values: CreateAndEditCertificate
             }
         });
 
+        revalidatePath('/certification');
         revalidatePath('/dashboard/manage-certifications');
         return certificate;
     } catch (error) {

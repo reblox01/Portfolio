@@ -26,7 +26,7 @@ const HomePageContainer = () => {
   }));
 
   const admin = {
-    name: adminData?.name || "Sohail Koutari",
+    name: adminData?.name || "Your Name",
     position: adminData?.position || "Full Stack Developer & Cybersecurity Engineering Student",
     introduction: adminData?.introduction || "Welcome to my portfolio.",
   };

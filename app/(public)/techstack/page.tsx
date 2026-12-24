@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import SpotlightHero from "@/components/spot-light";
 import { Metadata } from "next";
 import {
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return constructMetadata({
     path: "/techstack",
     defaultTitle: "Tech Stack",
-    defaultDescription: "Technologies, tools, and platforms used by Sohail Koutari. Modern development stack including React, Next.js, Node.js, TypeScript, PostgreSQL, MongoDB, and more. Skills and expertise overview."
+    defaultDescription: "Technologies, tools, and platforms used in this portfolio. Modern development stack including React, Next.js, Node.js, TypeScript, PostgreSQL, MongoDB, and more. Skills and expertise overview."
   });
 }
 const TechstackPage = async () => {

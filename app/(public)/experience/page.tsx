@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { getAllExperienceAction } from "@/actions/experience.actions";
 import { Metadata } from "next";
 import SpotlightHero from "@/components/spot-light";

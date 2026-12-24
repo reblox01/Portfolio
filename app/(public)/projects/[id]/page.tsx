@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import {
   dehydrate,
   HydrationBoundary,
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return constructMetadata({
     path: `/projects/${id}`,
     defaultTitle: project?.title || "Project",
-    defaultDescription: project?.oneLiner || `A project by Sohail Koutari.`,
+    defaultDescription: project?.oneLiner || `A portfolio project.`,
   });
 }
 const ProjectDetails = async ({ params }: { params: Promise<{ id: string }> }) => {
